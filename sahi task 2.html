@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Event Registration & To-Do List</title>
+  <style>
+    /* Background with gradient animation */
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      background: linear-gradient(135deg, #667eea, #764ba2, #ff6cab, #ffc371);
+      background-size: 400% 400%;
+      animation: gradientBG 12s ease infinite;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    @keyframes gradientBG {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+
+    /* Header */
+    header {
+      width: 100%;
+      padding: 25px;
+      text-align: center;
+      color: white;
+      font-size: 2rem;
+      font-weight: bold;
+      background: rgba(0,0,0,0.3);
+      backdrop-filter: blur(8px);
+      letter-spacing: 1px;
+    }
+
+    /* Container holding form + todo list */
+    .container {
+      display: flex;
+      gap: 20px;
+      max-width: 1100px;
+      width: 95%;
+      padding: 20px;
+      flex-wrap: wrap;
+      justify-content: center;
+      margin-top: 30px;
+    }
+
+    /* Glass effect cards */
+    .card {
+      flex: 1;
+      min-width: 320px;
+      padding: 25px;
+      background: linear-gradient(135deg, rgba(255,255,255,0.7), rgba(255,255,255,0.4));
+      backdrop-filter: blur(15px);
+      border-radius: 20px;
+      box-shadow: 0 8px 25px rgba(0,0,0,0.2);
+      transition: transform 0.3s ease;
+    }
+    .card:hover {
+      transform: translateY(-5px);
+    }
+
+    h2 {
+      text-align: center;
+      margin-bottom: 15px;
+      color: #222;
+    }
+
+    /* Form Styling */
+    form {
+      display: flex;
+      flex-direction: column;
+    }
+
+    input, select, button {
+      padding: 12px;
+      margin-bottom: 12px;
+      border: none;
+      border-radius: 8px;
+      font-size: 15px;
+    }
+
+    input, select {
+      background: rgba(255,255,255,0.9);
+      border: 1px solid #ddd;
+    }
+
+    button {
+      background: linear-gradient(135deg, #667eea, #764ba2);
+      color: white;
+      font-weight: bold;
+      cursor: pointer;
+      border-radius: 50px;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+      transition: transform 0.2s, background 0.3s;
+    }
+    button:hover {
+      transform: scale(1.05);
+      background: linear-gradient(135deg, #764ba2, #667eea);
+    }
+    button:active {
+      transform: scale(0.95);
+    }
+
+    /* Validation error */
+    .error {
+      color: red;
+      font-size: 13px;
+      margin-bottom: 8px;
+    }
+
+    /* To-Do List */
+    .todo input {
+      width: 100%;
+      padding: 12px;
+      margin-bottom: 10px;
+      border-radius: 8px;
+      border: 1px solid #ccc;
+    }
+
+    .todo button {
+      width: 100%;
+      margin-bottom: 15px;
+    }
+
+    .todo-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+    }
+
+    .todo-list li {
+      background: rgba(255,255,255,0.9);
+      padding: 10px;
+      border-left: 6px solid #667eea;
+      border-radius: 8px;
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      opacity: 0;
+      animation: fadeIn 0.5s forwards;
+    }
+    @keyframes fadeIn {
+      to { opacity: 1; }
+    }
+
+    .todo-list li:hover {
+      transform: scale(1.02);
+      background: rgba(255,255,255,1);
+    }
+
+    .completed {
+      text-decoration: line-through;
+      color: gray;
+    }
+
+    .delete-btn {
+      background: #ff4b5c;
+      border: none;
+      color: white;
+      border-radius: 5px;
+      padding: 5px 10px;
+      cursor: pointer;
+      font-size: 12px;
+      transition: background 0.3s;
+    }
+    .delete-btn:hover {
+      background: #ff1e38;
+    }
+
+    .todo-list:empty {
+      display: none;
+    }
+
+    /* Success popup */
+    .popup {
+      position: fixed;
+      top: 50%; left: 50%;
+      transform: translate(-50%, -50%) scale(0.8);
+      background: white;
+      padding: 30px;
+      border-radius: 15px;
+      box-shadow: 0 5px 25px rgba(0,0,0,0.3);
+      text-align: center;
+      opacity: 0;
+      transition: all 0.3s ease;
+      z-index: 999;
+    }
+    .popup.show {
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1);
+    }
+    .popup h3 {
+      margin: 0 0 10px;
+      color: #333;
+    }
+    .popup p {
+      margin: 0 0 15px;
+      color: #666;
+    }
+
+    @media(max-width: 768px) {
+      .container {
+        flex-direction: column;
+        align-items: stretch;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header> Event Registration & To-Do Planner </header>
+
+  <div class="container">
+    <!-- Registration Form -->
+    <div class="card">
+      <h2>Event Registration</h2>
+      <form id="registrationForm">
+        <input type="text" id="name" placeholder="Full Name" required>
+        <div id="nameError" class="error"></div>
+
+        <input type="email" id="email" placeholder="Email Address" required>
+        <div id="emailError" class="error"></div>
+
+        <input type="tel" id="phone" placeholder="Phone Number" required>
+        <div id="phoneError" class="error"></div>
+
+        <select id="event" required>
+          <option value="">Select Event</option>
+          <option>🎵 Music Concert</option>
+          <option>💻 Tech Conference</option>
+          <option>🎨 Art Workshop</option>
+        </select>
+        <div id="eventError" class="error"></div>
+
+        <button type="submit">Register</button>
+      </form>
+    </div>
+
+    <!-- To-Do List -->
+    <div class="card todo">
+      <h2>Event Preparation To-Do List</h2>
+      <input type="text" id="taskInput" placeholder="Enter a task...">
+      <button onclick="addTask()">Add Task</button>
+      <ul class="todo-list" id="todoList"></ul>
+    </div>
+  </div>
+
+  <!-- Success Popup -->
+  <div class="popup" id="successPopup">
+    <h3>✅ Registration Successful!</h3>
+    <p>Thank you for registering. See you at the event!</p>
+    <button onclick="closePopup()">Close</button>
+  </div>
+
+  <script>
+    const form = document.getElementById("registrationForm");
+    const popup = document.getElementById("successPopup");
+
+    form.addEventListener("submit", function(event) {
+      event.preventDefault();
+
+      let valid = true;
+
+      const name = document.getElementById("name").value.trim();
+      const email = document.getElementById("email").value.trim();
+      const phone = document.getElementById("phone").value.trim();
+      const selectedEvent = document.getElementById("event").value;
+
+      document.getElementById("nameError").textContent = "";
+      document.getElementById("emailError").textContent = "";
+      document.getElementById("phoneError").textContent = "";
+      document.getElementById("eventError").textContent = "";
+
+      if (name === "") {
+        document.getElementById("nameError").textContent = "Name is required.";
+        valid = false;
+      }
+
+      const emailPattern = /^[^ ]+@[^ ]+\.[a-z]{2,3}$/;
+      if (!email.match(emailPattern)) {
+        document.getElementById("emailError").textContent = "Enter a valid email.";
+        valid = false;
+      }
+
+      const phonePattern = /^[0-9]{10}$/;
+      if (!phone.match(phonePattern)) {
+        document.getElementById("phoneError").textContent = "Enter a 10-digit phone number.";
+        valid = false;
+      }
+
+      if (selectedEvent === "") {
+        document.getElementById("eventError").textContent = "Please select an event.";
+        valid = false;
+      }
+
+      if (valid) {
+        popup.classList.add("show");
+        form.reset();
+      }
+    });
+
+    function closePopup() {
+      popup.classList.remove("show");
+    }
+
+    // To-Do List Logic
+    const todoList = document.getElementById("todoList");
+    const taskInput = document.getElementById("taskInput");
+
+    function addTask() {
+      const task = taskInput.value.trim();
+      if (task === "") return;
+
+      const li = document.createElement("li");
+      li.innerHTML = `
+        <span onclick="toggleComplete(this)">${task}</span>
+        <button class="delete-btn" onclick="deleteTask(this)">Delete</button>
+      `;
+      todoList.appendChild(li);
+      saveTasks();
+      taskInput.value = "";
+    }
+
+    function toggleComplete(span) {
+      span.classList.toggle("completed");
+      saveTasks();
+    }
+
+    function deleteTask(btn) {
+      btn.parentElement.remove();
+      saveTasks();
+    }
+
+    function saveTasks() {
+      localStorage.setItem("tasks", todoList.innerHTML);
+    }
+
+    function loadTasks() {
+      todoList.innerHTML = localStorage.getItem("tasks") || "";
+    }
+
+    window.onload = loadTasks;
+  </script>
+</body>
+</html>
